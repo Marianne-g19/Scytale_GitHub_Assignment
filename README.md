@@ -9,20 +9,18 @@ The purpose of the project is to extract merged pull requests from the `home-ass
 The report focuses on two key indicators:
 
 - **CR_Passed:** Indicates whether at least one reviewer approved the pull request.
-- **CHECKS_PASSED:** Indicates whether the available status checks for the pull request passed before it was merged.
+- **CHECKS_PASSED:** Indicates whether all required status checks passed before the pull request was merged.
 
-The project uses the GitHub REST API to retrieve pull request information, reviews, and CI check results.
+The project uses the GitHub REST API to retrieve pull request information, reviews, check runs, commit statuses, and repository rulesets.
 
-## 2. Project Requirements
-
-The project uses the following:
+## 2. Technologies Used
 
 - Python
 - GitHub REST API
-- GitHub Personal Access Token
+- GitHub Personal Access Token (PAT)
 - Requests
-- Pandas
-- CSV and JSON for data storage and reporting
+- python-dotenv
+- CSV and JSON
 
 ## 3. Project Structure
 
@@ -33,9 +31,13 @@ Scytale_GitHub_Assignment/
 │   └── github_prompt.md
 │
 ├── data/
+│   ├── raw/
+│   │   └── merged_pull_requests.json
+│   │
 │   └── processed/
 │       ├── processed_pull_requests.json
-│       └── pull_request_report.csv
+│       ├── pull_request_report.csv
+│       └── checkpoint.json
 │
 ├── .env.example
 ├── .gitignore
@@ -47,7 +49,7 @@ Scytale_GitHub_Assignment/
 └── README.md
 ```
 
-**Note:** The `.env` file contains the GitHub access token and is intentionally excluded from version control.
+**Note:** The `.env` file contains the GitHub access token and is intentionally excluded from version control. The checkpoint file is used to keep track of previously processed pull requests.
 
 ## 4. Installation and Setup
 
@@ -97,7 +99,7 @@ The token is used to authenticate requests to the GitHub REST API.
 
 ## 5. How the Project Works
 
-The project is divided into three main stages:
+The application is divided into three main stages.
 
 ### 5.1 Extraction
 
@@ -106,12 +108,16 @@ The `extract.py` file communicates with the GitHub REST API.
 It retrieves:
 
 - Merged pull requests from the `home-assistant/core` repository.
-- Pull request details, including the number, title, author, and merge date.
 - Pull request reviews.
-- Commit check runs and combined commit statuses.
-- Required status check information where the API permissions allow access.
+- Check runs associated with the pull request's head commit.
+- Combined commit statuses.
+- Required status checks configured through GitHub Repository Rulesets.
 
-Pagination is used to retrieve results across multiple API pages. Retry handling is also included to handle temporary API and connection errors.
+The extraction process uses pagination to retrieve results across multiple API pages. Retry handling is also implemented to handle temporary API and connection errors.
+
+The raw pull request data is saved in:
+
+`data/raw/merged_pull_requests.json`
 
 ### 5.2 Transformation
 
@@ -119,11 +125,14 @@ The `transform.py` file processes the extracted information.
 
 It determines:
 
-- Whether a pull request received at least one reviewer approval.
-- Whether the available CI status checks passed.
-- The final report structure for each pull request.
+- Whether at least one reviewer approved the pull request, based on the latest review from each reviewer.
+- Whether all required status checks passed before the merge date.
+
+Required status checks are identified using the repository's active GitHub Rulesets. The program checks the results of the required check runs and commit statuses, taking their completion or update times into account.
 
 The transformed data is saved in JSON and CSV formats.
+
+A checkpoint file is also used to keep track of previously processed pull requests.
 
 ### 5.3 Main execution
 
@@ -135,31 +144,35 @@ Run the complete pipeline using:
 python main.py
 ```
 
-To limit the number of pull requests processed:
+To limit the number of pull requests processed during development or testing:
 
 ```bash
 python main.py --max-prs 10
 ```
 
+The `--max-prs` argument is optional. Without it, the program retrieves merged pull requests without a specified limit.
+
 ## 6. Output
 
-The project generates the following processed files:
+The project generates the following files:
 
 | File | Description |
 |---|---|
+| `merged_pull_requests.json` | Raw pull request data retrieved from GitHub. |
 | `processed_pull_requests.json` | Processed pull request data in JSON format. |
-| `pull_request_report.csv` | Final report containing the pull request information and results. |
+| `pull_request_report.csv` | Final report containing the required pull request information. |
+| `checkpoint.json` | Tracks previously processed pull requests. |
 
 The CSV report contains the following columns:
 
 | Column | Description |
 |---|---|
-| `PR_NUMBER` | The pull request number. |
-| `TITLE` | The pull request title. |
-| `AUTHOR` | The GitHub username of the pull request author. |
-| `MERGE_DATE` | The date and time the pull request was merged. |
+| `number` | The pull request number. |
+| `title` | The pull request title. |
+| `author` | The GitHub username of the pull request author. |
+| `merge_date` | The date and time the pull request was merged. |
 | `CR_Passed` | Indicates whether at least one reviewer approved the pull request. |
-| `CHECKS_PASSED` | Indicates whether the available status checks passed. |
+| `CHECKS_PASSED` | Indicates whether all required status checks passed before the merge. |
 
 ## 7. Error Handling and Limitations
 
@@ -167,18 +180,20 @@ The project includes retry handling for temporary API and connection errors.
 
 Pagination is used when retrieving pull requests and related information from GitHub.
 
-Some GitHub API endpoints require additional repository permissions. For example, accessing branch protection and required status check information may be restricted by the permissions assigned to the Personal Access Token.
+The project uses GitHub Repository Rulesets to identify required status checks. This is important because repositories can configure required checks through rulesets rather than the traditional branch protection settings.
 
-When required status check information cannot be accessed, the project cannot independently confirm the complete list of checks required by the branch protection rules. Therefore, the `CHECKS_PASSED` result should be interpreted in the context of the check information available through the API.
+Check results are evaluated against the pull request's merge date so that checks completed after the merge are not counted.
+
+The ruleset information retrieved represents the repository's accessible active rulesets. If rulesets have changed since an older pull request was merged, the current configuration may not represent the exact historical requirements at that time.
 
 ## 8. Future Improvements
 
 Possible improvements include:
 
 - Adding automated unit tests.
-- Improving the handling and reporting of API permission limitations.
-- Adding more detailed logging.
+- Improving logging and error reporting.
 - Supporting additional GitHub repositories.
+- Supporting additional integrations such as JIRA.
 - Providing further analysis and visualisation of pull request trends.
 
 ## 9. Author
@@ -188,4 +203,3 @@ Possible improvements include:
 Scytale Junior Data Engineer Home Assignment
 
 GitHub: [Marianne-g19](https://github.com/Marianne-g19)
-

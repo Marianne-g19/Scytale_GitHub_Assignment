@@ -6,3 +6,5 @@ __pycache__/
 data/raw/
 data/processed/checkpoint.json
 data/processed/checkpoint_old.json
+
+.vscode/

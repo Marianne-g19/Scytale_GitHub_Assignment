@@ -2,13 +2,13 @@
 
 import json
 import os
+import fnmatch
 
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 from utils import get_headers
-
 
 OWNER = "home-assistant"
 REPO = "core"
@@ -95,28 +95,64 @@ def get_pull_request_status(commit_sha):
     return response.json()
 
 
-def get_required_status_checks(branch):
-    """Fetch required status checks for a branch."""
-    response = session.get(
-        f"{BASE_URL}/branches/{branch}/protection/required_status_checks",
-        timeout=30,
-    )
-    # No branch protection / no required status checks found
-    if response.status_code == 404:
-        return []
-    # Token does not have sufficient access
-    if response.status_code == 403:
-        print(
-            f"WARNING: Cannot access required checks for branch {branch}. "
-            "Check Administration: Read permissions."
-        )
-        return None
-    response.raise_for_status()
-    data = response.json()
-    contexts = data.get("contexts", [])
-    contexts.extend(check.get("context") for check in data.get("checks", []) if check.get("context"))
-    return list(dict.fromkeys(context for context in contexts if context))
 
+def get_required_status_checks(branch):
+    """Fetch required status checks from repository rulesets for a branch."""
+
+    rulesets = list(_paginate(f"{BASE_URL}/rulesets"))
+    required_contexts = []
+
+    branch_ref = f"refs/heads/{branch}"
+
+    for ruleset in rulesets:
+        # Only consider active branch rulesets
+        if ruleset.get("target") != "branch":
+            continue
+
+        if ruleset.get("enforcement") != "active":
+            continue
+
+        # Get the full ruleset details
+        response = session.get(
+            f"{BASE_URL}/rulesets/{ruleset['id']}",
+            timeout=30,
+        )
+        response.raise_for_status()
+        details = response.json()
+
+        # Check whether this ruleset applies to the branch
+        conditions = details.get("conditions", {})
+        ref_conditions = conditions.get("ref_name", {})
+
+        included_branches = ref_conditions.get("include", [])
+        excluded_branches = ref_conditions.get("exclude", [])
+
+        matches_branch = any(
+            fnmatch.fnmatchcase(branch_ref, pattern)
+            for pattern in included_branches
+        )
+
+        excluded = any(
+            fnmatch.fnmatchcase(branch_ref, pattern)
+            for pattern in excluded_branches
+        )
+
+        if not matches_branch or excluded:
+            continue
+
+        # Extract required status check names
+        for rule in details.get("rules", []):
+            if rule.get("type") == "required_status_checks":
+                parameters = rule.get("parameters", {})
+
+                for check in parameters.get("required_status_checks", []):
+                    context = check.get("context")
+
+                    if context:
+                        required_contexts.append(context)
+
+    # Remove duplicate check names
+    return list(dict.fromkeys(required_contexts))
 
 def save_raw_pull_requests(pull_requests, output_file=RAW_OUTPUT):
     os.makedirs(os.path.dirname(output_file), exist_ok=True)

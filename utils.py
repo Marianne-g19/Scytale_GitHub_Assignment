@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 
 # Load the environment variables from .env
 # read token from the .env file
-load_dotenv()
+load_dotenv(override=True)
 
 # Get the GitHub token
 # Takes the token out

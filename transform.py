@@ -1,6 +1,9 @@
 import csv
 import json
 import os
+from datetime import datetime
+
+import requests
 
 INPUT_FILE = "data/raw/merged_pull_requests.json"
 OUTPUT_FILE = "data/processed/processed_pull_requests.json"
@@ -48,45 +51,110 @@ def check_review_passed(pull_number, reviews=None):
 
     return any(review.get("state") == "APPROVED" for review in latest_by_reviewer.values())
 
-
-
 def check_checks_passed(pull_request):
-    """Check whether all available checks passed at the PR head commit."""
+    """Check whether all required checks passed before the PR was merged."""
+    from extract import (
+        get_pull_request_checks,
+        get_pull_request_status,
+        get_required_status_checks,
+    )
 
-    from extract import get_pull_request_checks, get_pull_request_status
-
-    # Use the PR head commit SHA
     commit_sha = (pull_request.get("head") or {}).get("sha")
+    base = (pull_request.get("base") or {}).get("ref")
+    merge_date = pull_request.get("merged_at")
 
-    if not commit_sha:
-        return False
+    if not commit_sha or not base or not merge_date:
+        return "UNKNOWN"
 
-    # Get all check runs and combined commit status
-    checks = get_pull_request_checks(commit_sha)
-    status = get_pull_request_status(commit_sha)
+    try:
+        merge_time = datetime.fromisoformat(merge_date.replace("Z", "+00:00"))
+
+        required_names = get_required_status_checks(base)
+
+        checks = get_pull_request_checks(commit_sha)
+        status = get_pull_request_status(commit_sha)
+
+    except (requests.RequestException, ValueError) as exc:
+        print(f"WARNING: Could not verify required checks: {exc}")
+        return "UNKNOWN"
+
+    if required_names is None:
+        return "UNKNOWN"
+
+    # No required status checks are configured for this branch.
+    if not required_names:
+        return True
 
     if not isinstance(checks, list) or not isinstance(status, dict):
-        return False
+        return "UNKNOWN"
 
-    # Get all commit statuses
-    statuses = status.get("statuses", [])
+    # Store the latest result for each required check.
+    latest_results = {}
 
-    # There must be at least one available check or status
-    if not checks and not statuses:
-        return False
-
-    # Every check run must be completed successfully
-    # GitHub treats skipped checks as successful
+    # Process GitHub Actions check runs.
     for check in checks:
+        name = check.get("name")
+        completed_at = check.get("completed_at")
+
+        if name not in required_names or not completed_at:
+            continue
+
         if check.get("status") != "completed":
+            continue
+
+        try:
+            completed_time = datetime.fromisoformat(
+                completed_at.replace("Z", "+00:00")
+            )
+        except ValueError:
+            continue
+
+        # Ignore checks completed after the merge.
+        if completed_time > merge_time:
+            continue
+
+        latest_results[name] = (
+            completed_time,
+            check.get("conclusion") in ("success", "skipped", "neutral"),
+        ) if (
+            name not in latest_results
+            or completed_time > latest_results[name][0]
+        ) else latest_results[name]
+
+    # Process traditional GitHub commit statuses.
+    for item in status.get("statuses", []):
+        context = item.get("context")
+        updated_at = item.get("updated_at") or item.get("created_at")
+
+        if context not in required_names or not updated_at:
+            continue
+
+        try:
+            status_time = datetime.fromisoformat(
+                updated_at.replace("Z", "+00:00")
+            )
+        except ValueError:
+            continue
+
+        # Ignore statuses updated after the merge.
+        if status_time > merge_time:
+            continue
+
+        passed = item.get("state") == "success"
+
+        if (
+            context not in latest_results
+            or status_time > latest_results[context][0]
+        ):
+            latest_results[context] = (status_time, passed)
+
+    # Every required check must have passed before the merge.
+    for name in required_names:
+        if name not in latest_results:
             return False
 
-        if check.get("conclusion") not in ("success", "skipped", "neutral"):
+        if not latest_results[name][1]:
             return False
-
-    # Check combined commit status when commit statuses exist
-    if statuses and status.get("state") != "success":
-        return False
 
     return True
 

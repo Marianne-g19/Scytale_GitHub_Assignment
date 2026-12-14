@@ -1,11 +1,11 @@
 number,title,author,merge_date,CR_Passed,CHECKS_PASSED
-198123,Fix TP-Link Omada software controller update availability,rubempoli,2026-12-14T16:29:19Z,True,True
-197576,Bump growattServer to 2.3.2 and handle its rate limit error,johanzander,2026-12-14T16:24:29Z,True,False
-197998,Fix restoring BTHome timestamp sensors,michaeltandy,2026-12-14T16:21:34Z,True,True
-198219,Deprecate the old device_tracker constants,epenet,2026-12-14T16:15:47Z,True,True
-197359,Deprecate the old event constants,epenet,2026-12-14T16:04:37Z,True,True
-198086,Revert the apt cache action update to v2.0.3,darkrain-nl,2026-12-13T11:10:57Z,True,False
-198085,Bump sofar-modbus to 0.33.1,darkrain-nl,2026-12-13T11:21:14Z,True,False
-197994,Bump sofar-modbus to 0.33.0,darkrain-nl,2026-12-12T15:12:06Z,True,True
-198000,Reconnect a silent Sofar link,darkrain-nl,2026-12-12T21:07:47Z,True,True
-194307,Add Button platform to BenQ Projector infrared integration,rrooggiieerr,2026-12-14T15:57:54Z,True,True
+197920,Add support for Lithuanian ESO 5ESOLT smart meters,webmake,2026-12-14T18:10:09Z,True,True
+197618,Remove QR Code integration,tr4nt0r,2026-12-14T20:21:32Z,True,True
+198186,Bump habluetooth to 9.0.0,bdraco,2026-12-14T20:19:59Z,True,True
+197634,Use sentence-style capitalization for Google Wifi sensor names,EReaso,2026-12-14T20:19:08Z,True,True
+198004,Use child devices for Reolink lenses,starkillerOG,2026-12-14T20:15:01Z,True,True
+198297,Fix Fronius battery mode sensor snapshots,TheJulianJES,2026-12-14T20:09:25Z,True,True
+198091,Add henningkerstan as EnOcean codeowner,henningkerstan,2026-12-13T12:00:34Z,True,True
+198103,Bump pydaikin to 2.24.3,fredrike,2026-12-13T19:35:31Z,True,True
+198259,Bump pyforeca to 0.5.0,EetuPelkonen,2026-12-14T20:00:52Z,True,True
+196728,Refresh expired Sure Petcare token at setup,vandalon,2026-12-14T19:59:11Z,True,True
