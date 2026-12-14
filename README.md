@@ -1,25 +1,28 @@
-# Scytale – Junior Data Engineer Home Assignment
+# Scytale GitHub Pull Request Analysis
 
 ## 1. Project Overview
 
-This project integrates with the GitHub REST API to retrieve merged Pull Requests (PRs) from the [Home Assistant Core repository](https://github.com/home-assistant/core).
+This project was developed as part of the Scytale Junior Data Engineer Home Assignment.
 
-The purpose of the project is to analyze merged Pull Requests and determine whether they met the required review and status check conditions.
+The purpose of the project is to extract merged pull requests from the `home-assistant/core` GitHub repository, process the information, and generate a report containing details about each pull request.
 
-The project generates structured JSON files and a CSV report containing the results.
+The report focuses on two key indicators:
+
+- **CR_Passed:** Indicates whether at least one reviewer approved the pull request.
+- **CHECKS_PASSED:** Indicates whether the available status checks for the pull request passed before it was merged.
+
+The project uses the GitHub REST API to retrieve pull request information, reviews, and CI check results.
 
 ## 2. Project Requirements
 
-The application performs the following tasks:
+The project uses the following:
 
-- Authenticates with GitHub using a Personal Access Token (PAT).
-- Retrieves closed Pull Requests from the Home Assistant Core repository.
-- Filters Pull Requests to include only merged PRs.
-- Retrieves Pull Request reviews.
-- Retrieves commit check runs.
-- Determines whether at least one reviewer approved each Pull Request.
-- Determines whether the required status checks passed.
-- Generates processed JSON data and a CSV report.
+- Python
+- GitHub REST API
+- GitHub Personal Access Token
+- Requests
+- Pandas
+- CSV and JSON for data storage and reporting
 
 ## 3. Project Structure
 
@@ -27,183 +30,162 @@ The application performs the following tasks:
 Scytale_GitHub_Assignment/
 │
 ├── ai_utils/
+│   └── github_prompt.md
 │
 ├── data/
-│   ├── raw/
-│   │   └── merged_pull_requests.json
-│   │
 │   └── processed/
 │       ├── processed_pull_requests.json
 │       └── pull_request_report.csv
 │
+├── .env.example
+├── .gitignore
 ├── extract.py
 ├── transform.py
-├── main.py
 ├── utils.py
-├── test_connection.py
+├── main.py
 ├── requirements.txt
-├── .env
 └── README.md
 ```
 
-## 4. Technologies Used
+**Note:** The `.env` file contains the GitHub access token and is intentionally excluded from version control.
 
-- Python
-- GitHub REST API
-- Requests
-- Python-dotenv
-- JSON
-- CSV
+## 4. Installation and Setup
 
-## 5. Installation and Setup
-
-### Prerequisites
-
-- Python 3
-- Git
-- A GitHub Personal Access Token
-
-### Step 1: Clone the repository
+### 4.1 Clone the repository
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/Marianne-g19/Scytale_GitHub_Assignment.git
+```
+
+Navigate into the project folder:
+
+```bash
 cd Scytale_GitHub_Assignment
 ```
 
-### Step 2: Create a virtual environment
+### 4.2 Create a virtual environment
 
 ```bash
 python -m venv venv
 ```
 
-Activate the virtual environment:
-
-Windows / Git Bash:
+Activate the virtual environment in Git Bash:
 
 ```bash
 source venv/Scripts/activate
 ```
 
-### Step 3: Install dependencies
+### 4.3 Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### Step 4: Configure GitHub authentication
+### 4.4 Configure the GitHub token
 
-Create a `.env` file in the project root directory.
+Create a `.env` file in the root directory of the project.
 
-Add your GitHub Personal Access Token:
+Copy the contents of `.env.example` into the new `.env` file and add your GitHub Personal Access Token:
 
 ```env
-GITHUB_TOKEN=your_github_personal_access_token
+GITHUB_TOKEN=your_github_token_here
 ```
 
-The token is loaded using Python-dotenv and is used to authenticate requests to the GitHub API.
+The token is used to authenticate requests to the GitHub REST API.
 
-**Important:** Never commit your `.env` file or expose your personal access token.
+**Important:** Never commit or share your actual `.env` file or GitHub token.
 
-## 6. Application Workflow
+## 5. How the Project Works
 
-The application is divided into three main stages.
+The project is divided into three main stages:
 
-### Extraction – extract.py
+### 5.1 Extraction
 
-Responsible for retrieving data from the GitHub REST API.
+The `extract.py` file communicates with the GitHub REST API.
 
-It includes functions to:
+It retrieves:
 
-- Retrieve merged Pull Requests.
-- Retrieve Pull Request reviews.
-- Retrieve commit check runs.
-- Retrieve commit statuses.
+- Merged pull requests from the `home-assistant/core` repository.
+- Pull request details, including the number, title, author, and merge date.
+- Pull request reviews.
+- Commit check runs and combined commit statuses.
+- Required status check information where the API permissions allow access.
 
-Raw Pull Request data is saved to:
+Pagination is used to retrieve results across multiple API pages. Retry handling is also included to handle temporary API and connection errors.
 
-`data/raw/merged_pull_requests.json`
+### 5.2 Transformation
 
-### Transformation – transform.py
+The `transform.py` file processes the extracted information.
 
-Responsible for processing and analyzing the extracted data.
+It determines:
 
-It:
-- Identifies the latest review from each reviewer.
-- Determines whether at least one reviewer approved the PR.
-- Retrieves the required status checks for the target branch.
-- Compares required checks against successful check runs and commit statuses.
-- Saves processing progress using checkpoint functionality.
-- Generates processed JSON data and a CSV report.
+- Whether a pull request received at least one reviewer approval.
+- Whether the available CI status checks passed.
+- The final report structure for each pull request.
 
-Processed data is saved to:
+The transformed data is saved in JSON and CSV formats.
 
-`data/processed/processed_pull_requests.json`
+### 5.3 Main execution
 
-### Main – main.py
+The `main.py` file coordinates the extraction and transformation stages.
 
-Coordinates the complete application workflow by extracting merged PR data, executing the transformation process, and saving the generated outputs.
-
-## 7. Output Report
-
-The application generates a CSV report at:
-
-`data/processed/pull_request_report.csv`
-
-The report contains the following columns:
-
-| Column | Description |
-|---|---|
-| number | Pull Request number |
-| title | Pull Request title |
-| author | Pull Request author |
-| merge_date | Date and time the PR was merged |
-| CR_Passed | Whether at least one reviewer approved the PR |
-| CHECKS_PASSED | Whether all identified required checks passed |
-
-Boolean values are represented as `True` or `False`.
-
-## 8. Running the Application
-
-Activate the virtual environment and execute:
+Run the complete pipeline using:
 
 ```bash
 python main.py
 ```
 
-The application will process the extracted Pull Request data and generate the processed JSON and CSV report.
+To limit the number of pull requests processed:
 
-## 9. Error Handling and Authentication
+```bash
+python main.py --max-prs 10
+```
 
-The application uses GitHub API authentication through a Personal Access Token.
+## 6. Output
 
-HTTP errors are handled using `response.raise_for_status()` to identify unsuccessful API requests.
+The project generates the following processed files:
 
-A reusable Requests Session is used to maintain authentication headers and reuse HTTP connections across API requests.
+| File | Description |
+|---|---|
+| `processed_pull_requests.json` | Processed pull request data in JSON format. |
+| `pull_request_report.csv` | Final report containing the pull request information and results. |
 
-Pagination is implemented to retrieve results across multiple pages.
+The CSV report contains the following columns:
 
-The application uses retry mechanisms with exponential backoff
-to handle temporary GitHub API failures.
+| Column | Description |
+|---|---|
+| `PR_NUMBER` | The pull request number. |
+| `TITLE` | The pull request title. |
+| `AUTHOR` | The GitHub username of the pull request author. |
+| `MERGE_DATE` | The date and time the pull request was merged. |
+| `CR_Passed` | Indicates whether at least one reviewer approved the pull request. |
+| `CHECKS_PASSED` | Indicates whether the available status checks passed. |
 
-Processing progress is saved in a checkpoint file to prevent
-already processed pull requests from being processed again.
+## 7. Error Handling and Limitations
 
-If required status checks cannot be accessed due to insufficient
-permissions, the application does not incorrectly mark them
-as passed.
+The project includes retry handling for temporary API and connection errors.
 
-## 10. Future Improvements
+Pagination is used when retrieving pull requests and related information from GitHub.
 
-Potential improvements include:
+Some GitHub API endpoints require additional repository permissions. For example, accessing branch protection and required status check information may be restricted by the permissions assigned to the Personal Access Token.
 
-- Improving API request efficiency for large datasets.
-- Implementing API rate-limit handling and retry mechanisms.
-- Caching previously retrieved reviews and check runs.
-- Improving the identification of required status checks.
-- Extending the application to support additional integrations such as JIRA.
+When required status check information cannot be accessed, the project cannot independently confirm the complete list of checks required by the branch protection rules. Therefore, the `CHECKS_PASSED` result should be interpreted in the context of the check information available through the API.
 
----
+## 8. Future Improvements
 
-**Project:** Scytale Junior Data Engineer Home Assignment
-**Repository:** Home Assistant Core
-**API:** GitHub REST API
+Possible improvements include:
+
+- Adding automated unit tests.
+- Improving the handling and reporting of API permission limitations.
+- Adding more detailed logging.
+- Supporting additional GitHub repositories.
+- Providing further analysis and visualisation of pull request trends.
+
+## 9. Author
+
+**Marianne Grobbelaar**
+
+Scytale Junior Data Engineer Home Assignment
+
+GitHub: [Marianne-g19](https://github.com/Marianne-g19)
+
