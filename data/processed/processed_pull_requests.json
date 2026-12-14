@@ -1,0 +1,82 @@
+[
+    {
+        "number": 198123,
+        "title": "Fix TP-Link Omada software controller update availability",
+        "author": "rubempoli",
+        "merge_date": "2026-12-14T16:29:19Z",
+        "CR_Passed": true,
+        "CHECKS_PASSED": true
+    },
+    {
+        "number": 197576,
+        "title": "Bump growattServer to 2.3.2 and handle its rate limit error",
+        "author": "johanzander",
+        "merge_date": "2026-12-14T16:24:29Z",
+        "CR_Passed": true,
+        "CHECKS_PASSED": false
+    },
+    {
+        "number": 197998,
+        "title": "Fix restoring BTHome timestamp sensors",
+        "author": "michaeltandy",
+        "merge_date": "2026-12-14T16:21:34Z",
+        "CR_Passed": true,
+        "CHECKS_PASSED": true
+    },
+    {
+        "number": 198219,
+        "title": "Deprecate the old device_tracker constants",
+        "author": "epenet",
+        "merge_date": "2026-12-14T16:15:47Z",
+        "CR_Passed": true,
+        "CHECKS_PASSED": true
+    },
+    {
+        "number": 197359,
+        "title": "Deprecate the old event constants",
+        "author": "epenet",
+        "merge_date": "2026-12-14T16:04:37Z",
+        "CR_Passed": true,
+        "CHECKS_PASSED": true
+    },
+    {
+        "number": 198086,
+        "title": "Revert the apt cache action update to v2.0.3",
+        "author": "darkrain-nl",
+        "merge_date": "2026-12-13T11:10:57Z",
+        "CR_Passed": true,
+        "CHECKS_PASSED": false
+    },
+    {
+        "number": 198085,
+        "title": "Bump sofar-modbus to 0.33.1",
+        "author": "darkrain-nl",
+        "merge_date": "2026-12-13T11:21:14Z",
+        "CR_Passed": true,
+        "CHECKS_PASSED": false
+    },
+    {
+        "number": 197994,
+        "title": "Bump sofar-modbus to 0.33.0",
+        "author": "darkrain-nl",
+        "merge_date": "2026-12-12T15:12:06Z",
+        "CR_Passed": true,
+        "CHECKS_PASSED": true
+    },
+    {
+        "number": 198000,
+        "title": "Reconnect a silent Sofar link",
+        "author": "darkrain-nl",
+        "merge_date": "2026-12-12T21:07:47Z",
+        "CR_Passed": true,
+        "CHECKS_PASSED": true
+    },
+    {
+        "number": 194307,
+        "title": "Add Button platform to BenQ Projector infrared integration",
+        "author": "rrooggiieerr",
+        "merge_date": "2026-12-14T15:57:54Z",
+        "CR_Passed": true,
+        "CHECKS_PASSED": true
+    }
+]
